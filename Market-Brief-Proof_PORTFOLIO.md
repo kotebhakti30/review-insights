@@ -1,7 +1,6 @@
 # One-Page Market Brief with Proof: Portfolio Write-up
 
 **Video walkthrough (about 30 seconds, stops before the AI step):** https://drive.google.com/file/d/1XiPF0aPBlfDY31NZlIKCttaaA0i9FEgd/view?usp=sharing
-**Code:** https://github.com/kotebhakti30/market-brief-proof
 
 ## 1. Project in plain English
 An AI can write a market brief quickly, but it can also get numbers wrong. This app turns public articles that you paste in into a one-page brief, and then checks every number against the original text with ordinary code, not another AI opinion. Anything it can't confirm is marked for a person to review.
