@@ -1,0 +1,7 @@
+{
+  "name": "review-insights",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Review themes, risk flags and human-approved reply drafts.",
+  "engines": { "node": "22.x" }
+}

@@ -1,0 +1,9 @@
+id,themes,needs_human
+1,food;service,no
+2,wait_time;service,no
+3,food;price,no
+4,cleanliness;food,yes
+5,ambience;food,no
+6,cleanliness;food;price,no
+7,food;cleanliness,yes
+8,price;wait_time;service,no

@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review Insights + Reply Drafter</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --text:#171a21; --muted:#667085; --line:#e4e7ec; --accent:#2f5bea;
+          --ok:#12805c; --okbg:#e0f5ec; --bad:#b42318; --badbg:#fde8e6; --warn:#a15c07; --warnbg:#fdf1dc; --chip:#eef1f6; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0f1115; --card:#171a21; --text:#e8eaee; --muted:#98a2b3; --line:#2a2f3a; --accent:#7c9cff;
+            --ok:#4cd6a0; --okbg:#10302a; --bad:#ff8f84; --badbg:#3a1b18; --warn:#f2b45a; --warnbg:#3a2c10; --chip:#232733; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.55 system-ui,-apple-system,Segoe UI,sans-serif; }
+  main { max-width:1000px; margin:0 auto; padding:28px 18px 80px; }
+  header { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap; margin-bottom:20px; }
+  h1 { font-size:1.55rem; margin:0 0 2px; }
+  h2 { font-size:.8rem; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin:28px 0 10px; }
+  .sub { color:var(--muted); margin:0; max-width:620px; }
+  .pill { display:inline-block; padding:4px 12px; border-radius:99px; font-size:.8rem; font-weight:600; background:var(--chip); }
+  .pill.ok { background:var(--okbg); color:var(--ok); } .pill.bad { background:var(--badbg); color:var(--bad); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; }
+  .metric .v { font-size:1.6rem; font-weight:700; } .metric .l { color:var(--muted); font-size:.82rem; }
+  label { display:block; font-size:.85rem; font-weight:600; margin-bottom:4px; }
+  select, input[type=file], textarea { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:8px;
+         background:var(--bg); color:var(--text); font:inherit; }
+  textarea { min-height:78px; resize:vertical; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .cols { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; margin-top:12px; }
+  button { font:inherit; padding:8px 16px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--text); cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+  button.ok { background:var(--okbg); color:var(--ok); border-color:transparent; font-weight:600; }
+  button.danger { color:var(--bad); }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  .tabs button.active { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .msg { padding:10px 14px; border-radius:8px; margin-top:12px; font-size:.9rem; }
+  .msg.bad { background:var(--badbg); color:var(--bad); } .msg.info { background:var(--chip); } .msg.warn { background:var(--warnbg); color:var(--warn); }
+  .bar { height:8px; background:var(--chip); border-radius:99px; overflow:hidden; margin-top:10px; }
+  .bar > div { height:100%; background:var(--accent); width:0; transition:width .2s; }
+  .trow { display:grid; grid-template-columns:110px 1fr 36px; gap:10px; align-items:center; margin:6px 0; font-size:.9rem; }
+  .tbar { height:12px; background:var(--chip); border-radius:6px; overflow:hidden; } .tbar > div { height:100%; background:var(--accent); }
+  .chip { display:inline-block; background:var(--chip); border-radius:6px; padding:1px 8px; font-size:.78rem; margin:0 4px 4px 0; }
+  .item { margin-bottom:12px; } .item .meta { color:var(--muted); font-size:.82rem; margin-bottom:6px; }
+  .flag { color:var(--bad); font-weight:600; font-size:.88rem; margin:8px 0; }
+  .status { float:right; font-size:.78rem; font-weight:700; text-transform:uppercase; }
+  .status.approved,.status.edited { color:var(--ok); } .status.rejected { color:var(--bad); }
+  .table-wrap { overflow-x:auto; } table { width:100%; border-collapse:collapse; font-size:.86rem; }
+  th,td { text-align:left; padding:7px 9px; border-bottom:1px solid var(--line); vertical-align:top; } th { color:var(--muted); font-weight:600; }
+  .small { color:var(--muted); font-size:.82rem; } .good { color:var(--ok); font-weight:700; } .badt { color:var(--bad); font-weight:700; }
+  a { color:var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Review Insights + Reply Drafter</h1>
+      <p class="sub">Upload customer reviews. The AI groups them into themes, flags risky ones for a person, and drafts polite replies. Nothing is published until you approve it.</p>
+    </div>
+    <span id="health" class="pill">Checking AI connection...</span>
+  </header>
+
+  <div class="card">
+    <div class="cols" style="margin-top:0">
+      <div><label for="revFile">1. Reviews CSV</label><input type="file" id="revFile" accept=".csv,text/csv"></div>
+      <div><label for="lblFile">Optional: your manual labels CSV</label><input type="file" id="lblFile" accept=".csv,text/csv"></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button type="button" id="sampleBtn">Use 8 sample reviews + labels</button>
+      <a class="small" href="/samples/sample_reviews.csv" download>reviews template</a>
+      <a class="small" href="/samples/sample_labels.csv" download>labels template</a>
+    </div>
+    <div id="colPicker" class="cols" hidden>
+      <div><label for="textCol">Review text column</label><select id="textCol"></select></div>
+      <div><label for="idCol">ID column (optional)</label><select id="idCol"></select></div>
+      <div><label for="ratingCol">Rating column (optional)</label><select id="ratingCol"></select></div>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button type="button" class="primary" id="goBtn" disabled>2. Analyze</button>
+      <button type="button" id="stopBtn" hidden>Stop</button>
+      <span id="loadInfo" class="small">Load a reviews file to begin. Use public reviews with names removed (max 150 rows).</span>
+    </div>
+    <div class="bar" id="barWrap" hidden><div id="bar"></div></div>
+    <div id="msg"></div>
+  </div>
+
+  <section id="results" hidden>
+    <h2>Summary</h2>
+    <div class="grid" id="metrics"></div>
+
+    <h2>Themes by frequency</h2>
+    <div class="card" id="themes"></div>
+
+    <div id="evalWrap" hidden>
+      <h2>Evaluation against your labels</h2>
+      <div class="card"><div class="table-wrap"><table>
+        <thead><tr><th>ID</th><th>My themes</th><th>AI themes</th><th>Match</th><th>My flag</th><th>AI flag</th></tr></thead>
+        <tbody id="evalRows"></tbody></table></div></div>
+    </div>
+
+    <h2>Reply queue (human approval required)</h2>
+    <div class="row" style="justify-content:space-between">
+      <div class="row tabs" id="tabs">
+        <button data-tab="all" class="active">All</button><button data-tab="drafts">Drafts</button><button data-tab="person">Needs a person</button>
+      </div>
+      <button type="button" class="primary" id="dlBtn">Download approved (CSV)</button>
+    </div>
+    <p class="small" id="counts"></p>
+    <div id="queue"></div>
+  </section>
+</main>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const FATAL = ["not_configured", "upstream_401", "upstream_403", "upstream_404"];
+const MAX_ROWS = 150;
+let table = null, items = [], labels = null, tab = "all", stop = false, running = false;
+
+function el(tag, props, ...kids) {
+  const n = document.createElement(tag);
+  Object.entries(props || {}).forEach(([k, v]) => (k === "class" ? (n.className = v) : k === "text" ? (n.textContent = v) : n.setAttribute(k, v)));
+  kids.flat().forEach((k) => n.append(k));
+  return n;
+}
+
+/* ---------- CSV ---------- */
+function parseCSV(text) {
+  text = text.replace(/^\uFEFF/, "");
+  const rows = []; let row = [], cell = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+    else if (c === '"') q = true;
+    else if (c === ",") { row.push(cell); cell = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(cell); cell = ""; if (row.some((x) => x.trim() !== "")) rows.push(row); row = []; }
+    else cell += c;
+  }
+  row.push(cell); if (row.some((x) => x.trim() !== "")) rows.push(row);
+  return rows;
+}
+const csvCell = (v) => '"' + String(v ?? "").replaceAll('"', '""') + '"';
+const normTheme = (t) => t.toLowerCase().trim().replace(/\s+/g, "_");
+
+/* ---------- messages ---------- */
+function say(kind, text) { const m = $("#msg"); m.replaceChildren(); if (text) m.append(el("div", { class: "msg " + kind, text })); }
+
+/* ---------- health ---------- */
+async function checkHealth() {
+  const p = $("#health");
+  try {
+    const d = await (await fetch("/api/health")).json();
+    if (d.ok) { p.textContent = "AI ready: " + d.model; p.className = "pill ok"; }
+    else { p.textContent = "AI not ready"; p.className = "pill bad"; say("bad", d.message); }
+  } catch { p.textContent = "Cannot reach /api/health"; p.className = "pill bad"; }
+}
+
+/* ---------- loading data ---------- */
+function loadTable(text, name) {
+  const rows = parseCSV(text);
+  if (rows.length < 2) { say("bad", "That file has no data rows."); return; }
+  const headers = rows[0].map((h) => h.trim());
+  table = { headers, rows: rows.slice(1) };
+  const guess = (names) => headers.findIndex((h) => names.includes(h.toLowerCase()));
+  let t = guess(["text", "review", "review_text", "comment", "comments", "content", "body", "feedback"]);
+  if (t < 0) { // pick the column with the longest average text
+    let best = -1, bestLen = 0;
+    headers.forEach((_, i) => { const avg = table.rows.reduce((s, r) => s + (r[i] || "").length, 0) / table.rows.length; if (avg > bestLen) { bestLen = avg; best = i; } });
+    t = best;
+  }
+  const fill = (sel, withNone, idx) => {
+    sel.replaceChildren(); if (withNone) sel.append(el("option", { value: "-1", text: "(none)" }));
+    headers.forEach((h, i) => sel.append(el("option", { value: String(i), text: h || "column " + (i + 1) })));
+    sel.value = String(idx);
+  };
+  fill($("#textCol"), false, t);
+  fill($("#idCol"), true, guess(["id", "review_id"]));
+  fill($("#ratingCol"), true, guess(["rating", "stars", "score"]));
+  $("#colPicker").hidden = false;
+  $("#goBtn").disabled = false;
+  $("#loadInfo").textContent = `${name}: ${table.rows.length} rows, ${headers.length} columns. Check the review text column below, then press Analyze.`;
+  say("", "");
+}
+function loadLabels(text) {
+  const rows = parseCSV(text); const h = rows[0].map((x) => x.trim().toLowerCase());
+  const ci = h.indexOf("id"), ti = h.indexOf("themes"), ni = h.indexOf("needs_human");
+  if (ci < 0 || ti < 0 || ni < 0) { say("bad", 'Labels CSV needs the columns: id, themes, needs_human (e.g. 1,food;service,no).'); labels = null; return; }
+  labels = new Map();
+  rows.slice(1).forEach((r) => labels.set(String(r[ci]).trim(), { themes: new Set((r[ti] || "").split(/[;|,]/).map(normTheme).filter(Boolean)), needs: /^(y|yes|true|1)$/i.test((r[ni] || "").trim()) }));
+  say("info", `Loaded ${labels.size} labels.`);
+}
+$("#revFile").onchange = async (e) => { const f = e.target.files[0]; if (f) loadTable(await f.text(), f.name); };
+$("#lblFile").onchange = async (e) => { const f = e.target.files[0]; if (f) loadLabels(await f.text()); };
+$("#sampleBtn").onclick = async () => {
+  try {
+    loadTable(await (await fetch("/samples/sample_reviews.csv")).text(), "sample_reviews.csv");
+    loadLabels(await (await fetch("/samples/sample_labels.csv")).text());
+  } catch { say("bad", "Could not load the sample files."); }
+};
+
+/* ---------- analysis ---------- */
+function buildRows() {
+  const ti = +$("#textCol").value, ii = +$("#idCol").value, ri = +$("#ratingCol").value;
+  return table.rows.map((r, n) => ({ id: ii >= 0 ? String(r[ii] ?? "").trim() || String(n + 1) : String(n + 1), rating: ri >= 0 ? (r[ri] || "").trim() : "", text: (r[ti] || "").trim() })).filter((r) => r.text.length >= 3).slice(0, MAX_ROWS);
+}
+async function processOne(it) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const res = await fetch("/api/analyze", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: it.text, rating: it.rating }) });
+      const d = await res.json().catch(() => ({ error: "bad_response", detail: "Server returned a non-JSON response." }));
+      if (res.ok) { Object.assign(it, d, { error: "", original: d.reply, draft: d.reply, status: "pending" }); return null; }
+      if (FATAL.includes(d.error)) return d;
+      if (d.error === "upstream_429" && attempt < 2) { await new Promise((r) => setTimeout(r, 4000 * (attempt + 1))); continue; }
+      it.error = `${d.error}: ${d.detail || ""}`; break;
+    } catch (e) { it.error = "network: " + e.message; break; }
+  }
+  it.needs_human = true; it.reason = "Processing failed. Route to a person."; it.reply = ""; it.draft = ""; it.original = "";
+  return null;
+}
+async function analyze() {
+  if (running) return;
+  const rows = buildRows();
+  if (!rows.length) { say("bad", "No usable rows. Pick the column that holds the review text."); return; }
+  items = rows.map((r) => ({ ...r, themes: [], sentiment: "", needs_human: false, reason: "", reply: "", original: "", draft: "", error: "", status: "pending", done: false }));
+  running = true; stop = false; let next = 0, done = 0, fatal = null;
+  $("#goBtn").disabled = true; $("#stopBtn").hidden = false; $("#barWrap").hidden = false; say("", "");
+  const worker = async () => {
+    while (!stop && !fatal) {
+      const i = next++; if (i >= items.length) return;
+      const f = await processOne(items[i]);
+      if (f) { fatal = f; return; }
+      items[i].done = true; done++;
+      $("#bar").style.width = (done / items.length) * 100 + "%";
+      $("#loadInfo").textContent = `Analysed ${done} of ${items.length}...`;
+      if (done % 3 === 0) render();
+    }
+  };
+  await Promise.all([worker(), worker()]);
+  running = false; $("#goBtn").disabled = false; $("#stopBtn").hidden = true;
+  items = items.filter((x) => x.done);
+  if (fatal) say("bad", `Stopped: ${fatal.detail || fatal.error}`);
+  else if (stop) say("warn", "Stopped early. Showing what was analysed.");
+  else if (items.some((x) => x.error)) say("warn", `${items.filter((x) => x.error).length} review(s) failed and were routed to a person. Check the rate limit, then run again.`);
+  $("#loadInfo").textContent = `Done: ${items.length} reviews analysed.`;
+  if (items.length) render();
+}
+$("#goBtn").onclick = analyze;
+$("#stopBtn").onclick = () => { stop = true; };
+
+/* ---------- rendering ---------- */
+function render() {
+  $("#results").hidden = false;
+  const flagged = items.filter((x) => x.needs_human).length;
+  const drafts = items.filter((x) => !x.needs_human && x.draft).length;
+  const cards = [["Reviews analysed", items.length], ["Need a person", flagged], ["Drafts ready", drafts]];
+
+  // evaluation
+  const ev = $("#evalRows"); ev.replaceChildren();
+  let evalOn = false;
+  if (labels) {
+    const pairs = items.filter((x) => !x.error && labels.has(x.id));
+    if (pairs.length) {
+      evalOn = true; let exact = 0, overlap = 0, risky = 0, caught = 0, calm = 0, falseAl = 0;
+      pairs.forEach((x) => {
+        const L = labels.get(x.id), A = new Set(x.themes);
+        const inter = [...L.themes].filter((t) => A.has(t)).length, uni = new Set([...L.themes, ...A]).size || 1;
+        const same = inter === L.themes.size && inter === A.size;
+        if (same) exact++; overlap += inter / uni;
+        if (L.needs) { risky++; if (x.needs_human) caught++; } else { calm++; if (x.needs_human) falseAl++; }
+        ev.append(el("tr", {}, el("td", { text: x.id }), el("td", { text: [...L.themes].join(", ") }), el("td", { text: x.themes.join(", ") }),
+          el("td", { class: same ? "good" : "badt", text: same ? "match" : "differs" }), el("td", { text: L.needs ? "yes" : "no" }), el("td", { text: x.needs_human ? "yes" : "no" })));
+      });
+      const pct = (a, b) => (b ? Math.round((a / b) * 100) + "%" : "n/a");
+      cards.push([`Exact theme match (${exact}/${pairs.length})`, pct(exact, pairs.length)], ["Average theme overlap", pct(overlap, pairs.length)],
+        [`Risky reviews caught (${caught}/${risky})`, pct(caught, risky)], [`False alarms (${falseAl}/${calm})`, pct(falseAl, calm)]);
+    }
+  }
+  $("#evalWrap").hidden = !evalOn;
+  $("#metrics").replaceChildren(...cards.map(([l, v]) => el("div", { class: "card metric" }, el("div", { class: "v", text: String(v) }), el("div", { class: "l", text: l }))));
+
+  // themes
+  const counts = {}; items.forEach((x) => x.themes.forEach((t) => (counts[t] = (counts[t] || 0) + 1)));
+  const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]); const max = sorted.length ? sorted[0][1] : 1;
+  $("#themes").replaceChildren(...(sorted.length ? sorted.map(([t, n]) => el("div", { class: "trow" }, el("span", { text: t.replace("_", " ") }),
+    el("div", { class: "tbar" }, el("div", { style: `width:${(n / max) * 100}%` })), el("span", { text: String(n) }))) : [el("span", { class: "small", text: "No themes yet." })]));
+
+  renderQueue();
+}
+function renderQueue() {
+  const q = $("#queue"); q.replaceChildren();
+  const list = items.filter((x) => tab === "all" || (tab === "drafts" ? !x.needs_human && x.draft : x.needs_human));
+  list.forEach((x) => {
+    const card = el("div", { class: "card item" });
+    const st = el("span", { class: "status " + x.status, text: x.status === "pending" ? "" : x.status });
+    card.append(el("div", { class: "meta" }, st, `Review #${x.id}${x.rating ? " | " + x.rating + "/5" : ""} | ${x.sentiment || "n/a"}`));
+    card.append(el("div", { text: x.text }));
+    card.append(el("div", { style: "margin-top:8px" }, ...x.themes.map((t) => el("span", { class: "chip", text: t.replace("_", " ") }))));
+    if (x.needs_human) card.append(el("div", { class: "flag", text: "Needs a person: " + (x.error ? x.error : x.reason || "flagged as risky") + " No draft written." }));
+    else {
+      const ta = el("textarea", {}); ta.value = x.draft; ta.oninput = () => (x.draft = ta.value);
+      const ap = el("button", { class: "ok", text: "Approve" }), rj = el("button", { class: "danger", text: "Reject" });
+      ap.onclick = () => { x.status = x.draft.trim() !== x.original.trim() ? "edited" : "approved"; renderQueue(); };
+      rj.onclick = () => { x.status = "rejected"; renderQueue(); };
+      card.append(ta, el("div", { class: "row", style: "margin-top:8px" }, ap, rj, el("span", { class: "small", text: "Edit the text above, then Approve." })));
+    }
+    q.append(card);
+  });
+  if (!list.length) q.append(el("p", { class: "small", text: "Nothing in this tab." }));
+  const a = items.filter((x) => x.status === "approved").length, e = items.filter((x) => x.status === "edited").length, r = items.filter((x) => x.status === "rejected").length;
+  $("#counts").textContent = `Approved as written ${a} | approved after edits ${e} | rejected ${r}` + (a + e ? ` | edit rate ${Math.round((e / (a + e)) * 100)}%` : "");
+}
+$("#tabs").onclick = (e) => { const t = e.target.dataset.tab; if (!t) return; tab = t; document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("active", b.dataset.tab === t)); renderQueue(); };
+$("#dlBtn").onclick = () => {
+  const rows = items.filter((x) => x.status === "approved" || x.status === "edited");
+  if (!rows.length) { say("warn", "Approve at least one reply first."); return; }
+  const lines = ["id,rating,review,themes,status,final_reply"].concat(rows.map((x) => [x.id, x.rating, x.text, x.themes.join(";"), x.status, x.draft].map(csvCell).join(",")));
+  const a = el("a", { href: URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" })), download: "approved_replies.csv" }); a.click();
+};
+checkHealth();
+</script>
+</body>
+</html>
